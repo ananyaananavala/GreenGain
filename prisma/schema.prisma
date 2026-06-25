@@ -1,0 +1,72 @@
+// GreenGain database schema.
+//
+// Local development uses SQLite for zero-config setup. For production we
+// switch the `provider` to "postgresql" and point DATABASE_URL at Supabase
+// (see README "Deploy" section). The models below are written to be portable
+// across both: list-like fields (ingredients, steps, tags) are stored as JSON
+// strings so the schema works identically on SQLite and Postgres.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Recipe {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  mealType    String // Breakfast | Lunch | Dinner | Snack
+  timeBucket  String // "Under 15 min" | "15-30 min" | "30-45 min" | "45-60 min" | "60-90 min"
+  timeMinutes Int // representative cook time, used for sorting
+  baseServings Int // the serving count the stored quantities/nutrition are based on
+
+  // Nutrition, expressed per single serving.
+  protein  Int // grams
+  calories Int // kcal
+  carbs    Int // grams
+  fat      Int // grams
+
+  // JSON-encoded strings (parsed in app code) so the schema is DB-agnostic.
+  ingredients String // JSON: { name: string; quantity: number; unit: string }[]
+  steps       String // JSON: string[]
+  tags        String // JSON: string[]
+
+  featured  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  favorites Favorite[]
+  saved     SavedRecipe[]
+
+  @@index([mealType])
+  @@index([timeBucket])
+}
+
+// Favorites and "save for later" are scoped to an anonymous browser client id
+// (a UUID kept in localStorage). This lets us persist user choices in the
+// database without requiring a full auth/login system yet.
+model Favorite {
+  id        String   @id @default(cuid())
+  clientId  String
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([clientId, recipeId])
+  @@index([clientId])
+}
+
+model SavedRecipe {
+  id        String   @id @default(cuid())
+  clientId  String
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([clientId, recipeId])
+  @@index([clientId])
+}

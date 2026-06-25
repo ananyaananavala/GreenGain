@@ -1,65 +1,77 @@
-import Image from "next/image";
+import { Leaf, Flame, Clock, Sparkles } from "lucide-react";
+import FilterForm from "@/components/FilterForm";
+import FeaturedRecipes from "@/components/FeaturedRecipes";
+import { prisma } from "@/lib/prisma";
 
-export default function Home() {
+// Rendered per-request so the build never depends on the database being
+// populated (important for the very first production deploy).
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  // Fall back gracefully if the database isn't reachable/seeded yet.
+  const recipeCount = await prisma.recipe.count().catch(() => 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      {/* Hero */}
+      <section className="text-center">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700">
+          <Leaf className="h-4 w-4" />
+          100% vegetarian &middot; high protein
+        </span>
+        <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+          Good veg food shouldn&apos;t be{" "}
+          <span className="text-brand-600">hard to find.</span>
+        </h1>
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-600">
+          GreenGain helps you find protein-packed vegetarian meals that fit your
+          schedule. Pick a meal, your time, and how many you&apos;re feeding &mdash;
+          we&apos;ll do the rest.
+        </p>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm">
+          <Pill icon={<Sparkles className="h-4 w-4" />}>
+            {recipeCount > 0 ? recipeCount : "25+"} curated recipes
+          </Pill>
+          <Pill icon={<Flame className="h-4 w-4" />}>Up to 50g protein</Pill>
+          <Pill icon={<Clock className="h-4 w-4" />}>From 5 minutes</Pill>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Filter form */}
+      <section className="mt-10">
+        <FilterForm />
+      </section>
+
+      {/* Featured */}
+      <section className="mt-16">
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">
+              Featured this week
+            </h2>
+            <p className="text-sm text-slate-500">
+              Our favorite high-protein picks to get you started.
+            </p>
+          </div>
         </div>
-      </main>
+        <FeaturedRecipes />
+      </section>
     </div>
+  );
+}
+
+function Pill({
+  icon,
+  children,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">
+      <span className="text-brand-600">{icon}</span>
+      {children}
+    </span>
   );
 }
